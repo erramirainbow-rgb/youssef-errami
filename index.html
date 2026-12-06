@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2f6fed">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Dossier médical de Yahya</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1d2433;--mu:#6b7488;--pr:#2f6fed;--bd:#e3e7f0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151c;--card:#1b202b;--tx:#eef1f7;--mu:#9aa4b8;--pr:#6c9bff;--bd:#2a3140}}
+:root[data-theme="dark"]{--bg:#12151c;--card:#1b202b;--tx:#eef1f7;--mu:#9aa4b8;--pr:#6c9bff;--bd:#2a3140}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:90px}
+header{padding:20px 16px 12px;background:var(--card);border-bottom:1px solid var(--bd)}
+h1{margin:0;font-size:20px}
+.sub{color:var(--mu);font-size:13px;margin-top:4px}
+.tabs{display:flex;gap:8px;padding:12px 16px}
+.tab{flex:1;padding:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:10px;font-size:15px}
+.tab.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.wrap{padding:0 16px;max-width:720px;margin:auto}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);font-size:16px;margin-top:6px;font-family:inherit}
+.chips{display:flex;flex-direction:column;gap:8px;padding:10px 0}
+.chip{text-align:left;padding:10px 14px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px}
+.chips .chip{width:100%;padding:13px 16px;font-size:16px}
+.chip.on{background:var(--pr);color:#fff;border-color:var(--pr)}
+.item{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin:10px 0;display:flex;gap:12px;align-items:center}
+.item img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:none}
+.ph{width:56px;height:56px;border-radius:8px;background:var(--bd);flex:none}
+.item b{display:block}.item small{color:var(--mu)}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--pr);color:#fff;border:0;border-radius:99px;padding:14px 22px;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.modal.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:18px 18px 0 0;padding:16px}
+label{display:block;margin-top:12px;font-size:14px;color:var(--mu)}
+.btn{padding:12px 16px;border-radius:10px;border:0;background:var(--pr);color:#fff;font-size:16px;margin-top:14px}
+.btn.g{background:transparent;color:var(--tx);border:1px solid var(--bd)}
+.btn.r{background:#d93a3a}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:70px;height:70px;object-fit:cover;border-radius:8px}
+.big img{width:100%;border-radius:10px;margin:8px 0}
+.zoom{position:fixed;inset:0;background:#000;overflow:auto;z-index:9}.zoom img{width:250%;max-width:none;display:block}.zoom button{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));right:12px;padding:12px 18px;border:0;border-radius:99px;background:#fff;color:#000;font-size:16px}
+.empty{text-align:center;color:var(--mu);padding:40px 10px}
+</style>
+</head>
+<body>
+<header class="wrap" style="max-width:none">
+  <h1>Yahya Errami</h1>
+  <div class="sub">Date de naissance : 29/09/2019 (<span id="ag"></span>) · Dup15q (Duplication 15q)</div>
+  <button class="chip" id="dr" style="margin-top:10px">👨‍⚕️ Mode médecin</button>
+</header>
+<div class="tabs wrap">
+  <button class="tab on" id="t1">Documents</button>
+  <button class="tab" id="t2">Médicaments</button>
+  <button class="tab" id="t3">Sauvegarde</button>
+</div>
+<div class="wrap" id="main"></div>
+<button class="fab" id="add">+ Ajouter</button>
+<div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
+
+<script>
+const CATS=["Urgences","Ophtalmologie","Pédiatre","Neurologue","ORL / Allergologie","Dentiste","EEG","Rééducation","Traitement","Analyses","Ordonnance","Radio / IRM","Génétique","Autre"];
+const IC={"Urgences":"🚨","Ophtalmologie":"👁️","Pédiatre":"🧒","Neurologue":"🧠","ORL / Allergologie":"👂","Dentiste":"🦷","EEG":"📈","Rééducation":"🏃","Traitement":"💊","Analyses":"🧪","Ordonnance":"📝","Radio / IRM":"🩻","Génétique":"🧬","Autre":"📄"};
+let db,tab=1,filter="Tous",q="",ro=false;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function open(){return new Promise((res,rej)=>{const r=indexedDB.open("yahya",1);
+ r.onupgradeneeded=()=>{r.result.createObjectStore("docs",{keyPath:"id",autoIncrement:true});r.result.createObjectStore("meds",{keyPath:"id",autoIncrement:true})};
+ r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+const all=s=>new Promise(r=>{const x=db.transaction(s).objectStore(s).getAll();x.onsuccess=()=>r(x.result)});
+const put=(s,v)=>new Promise(r=>{const x=db.transaction(s,"readwrite").objectStore(s).put(v);x.onsuccess=()=>r()});
+const del=(s,id)=>new Promise(r=>{const x=db.transaction(s,"readwrite").objectStore(s).delete(id);x.onsuccess=()=>r()});
+function shrink(file){return new Promise(res=>{const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=()=>{
+ const m=2600,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");
+ c.width=im.width*k;c.height=im.height*k;c.getContext("2d").drawImage(im,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.88))};im.src=fr.result};fr.readAsDataURL(file)})}
+const fmt=d=>d?d.split("-").reverse().join("/"):"";
+
+async function render(){
+ if(ro&&tab==3)tab=1;$("#add").style.display=(tab==3||ro)?"none":"";$("#t3").style.display=ro?"none":"";[1,2,3].forEach(k=>$("#t"+k).classList.toggle("on",tab==k));$("#dr").textContent=ro?"🔒 Quitter le mode médecin":"👨‍⚕️ Mode médecin";if(tab==3)return backupView();
+ const m=$("#main");
+ if(tab==1){
+  let docs=await all("docs");
+  docs.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+  const cats=["Tous",...CATS];
+  docs=docs.filter(d=>(filter=="Tous"||d.cat==filter)&&(!q||(d.title+d.doctor+d.note).toLowerCase().includes(q.toLowerCase())));
+  m.innerHTML=`<button class="btn" id="up" style="width:100%;font-size:18px;padding:16px;margin:4px 0 8px">📷 Ajouter / scanner un document</button><div class="row"><button class="btn g" id="rd" style="margin:0 0 8px">📖 Tout voir (${docs.length})</button><button class="btn g" id="pd" style="margin:0 0 8px">📤 PDF / Partager</button></div><button class="btn g" id="fd" style="width:100%;margin:0 0 8px">📧 Fichier pour le médecin (lecture seule)</button><input id="s" placeholder="Chercher (docteur, titre...)" value="${esc(q)}">
+  <div class="chips">${cats.map(c=>`<button class="chip ${c==filter?"on":""}" data-c="${esc(c)}">${c=="Tous"?"📁":IC[c]||""} ${esc(c)}</button>`).join("")}</div>`+
+  (docs.length?docs.map(d=>`<div class="item" data-id="${d.id}">${d.imgs&&d.imgs[0]?`<img src="${d.imgs[0]}">`:'<div class="ph"></div>'}<div><b style="font-size:16px">${IC[d.cat]||"📄"} ${esc(d.cat)}</b><small>${fmt(d.date)}${d.doctor?" · "+esc(d.doctor):""}${d.imgs&&d.imgs.length>1?" · "+d.imgs.length+" pages":""}</small></div></div>`).join(""):'<div class="empty">Aucun document. Cliquez sur "+ Ajouter" et photographiez le papier.</div>');
+  $("#up").onclick=docForm;$("#rd").onclick=()=>readAll(docs);$("#pd").onclick=()=>makePDF(docs);if(ro)$("#up").style.display="none";$("#fd").onclick=()=>makeFile(docs);
+  $("#s").oninput=e=>{q=e.target.value;render().then(()=>{const s=$("#s");s.focus();s.setSelectionRange(q.length,q.length)})};
+  m.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{filter=b.dataset.c;render()});
+  m.querySelectorAll(".item").forEach(b=>b.onclick=()=>view(+b.dataset.id));
+ }else{
+  const ms=await all("meds");
+  m.innerHTML=ms.length?ms.map(d=>`<div class="item" data-id="${d.id}"><div><b>${esc(d.name)}</b><small>${esc(d.dose)}${d.since?" · depuis "+fmt(d.since):""}${d.note?"<br>"+esc(d.note):""}</small></div></div>`).join(""):'<div class="empty">Aucun médicament enregistré.</div>';
+  m.querySelectorAll(".item").forEach(b=>b.onclick=()=>medForm(ms.find(x=>x.id==b.dataset.id)));
+ }
+}
+const show=h=>{$("#sheet").innerHTML=h;$("#modal").classList.add("on")};
+const close=()=>$("#modal").classList.remove("on");
+$("#modal").onclick=e=>{if(e.target.id=="modal")close()};
+
+async function pdfImgs(f){
+ if(!window.pdfjsLib)throw 0;
+ pdfjsLib.GlobalWorkerOptions.workerSrc="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+ const pdf=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise,out=[];
+ for(let n=1;n<=pdf.numPages;n++){const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:2600/Math.max(v0.width,v0.height)}),c=document.createElement("canvas");
+  c.width=v.width;c.height=v.height;await pg.render({canvasContext:c.getContext("2d"),viewport:v}).promise;out.push(c.toDataURL("image/jpeg",.88))}
+ return out}
+function docForm(){if(ro)return;
+ let imgs=[],busy=false;
+ show(`<h2>Nouveau document</h2>
+ <div class="row"><label>Catégorie<select id="f_c">${CATS.map(c=>`<option value="${esc(c)}"${c==filter?" selected":""}>${IC[c]||""} ${esc(c)}</option>`).join("")}</select></label>
+ <label>Date<input id="f_d" type="date" value="${new Date().toISOString().slice(0,10)}"></label></div>
+ <label>Docteur / Hôpital<input id="f_dr" placeholder="Ex: Dr Alaoui / CHU"></label>
+ <label class="btn" style="display:block;text-align:center;font-size:17px;padding:16px">📷 Prendre une photo / Choisir des fichiers (photo ou PDF)<input id="f_i" type="file" accept="image/*,application/pdf" multiple hidden></label>
+ <div class="thumbs" id="th"></div>
+ <div class="row"><button class="btn g" id="x">Annuler</button><button class="btn" id="ok">Enregistrer</button></div>`);
+ $("#f_i").onchange=async e=>{busy=true;$("#th").textContent="⏳ ...";for(const f of e.target.files){try{if(f.type=="application/pdf"||/\.pdf$/i.test(f.name))imgs.push(...await pdfImgs(f));else imgs.push(await shrink(f))}catch(_){alert("Impossible de lire: "+f.name+" (PDF: internet requis la première fois)")}}$("#th").innerHTML=imgs.map(i=>`<img src="${i}">`).join("");busy=false};
+ $("#x").onclick=close;
+ $("#ok").onclick=async()=>{if(busy){$("#th").textContent="⏳ Stenna chwiya...";return}const c=$("#f_c").value,dr=$("#f_dr").value.trim();await put("docs",{title:dr?c+" - "+dr:c,cat:$("#f_c").value,date:$("#f_d").value,doctor:$("#f_dr").value,note:"",imgs});close();render()};
+}
+async function view(id){
+ const d=(await all("docs")).find(x=>x.id==id),t0=Date.now();
+ show(`<div style="position:sticky;top:0;background:var(--bg);padding-bottom:8px"><button class="btn" id="x" style="width:100%;margin:0">✕ Fermer</button></div>
+ <h2>${IC[d.cat]||"📄"} ${esc(d.cat)}</h2><small>${fmt(d.date)}${d.doctor?" · "+esc(d.doctor):""}</small>
+ ${d.note?`<p>${esc(d.note)}</p>`:""}<div class="big">${(d.imgs||[]).map(i=>`<img src="${i}">`).join("")}</div>
+ ${ro?"":'<div id="dz" style="margin-top:30px;border-top:1px solid var(--bd);padding-top:12px"><button class="btn g" id="rm" style="width:100%;color:#d93a3a">🗑️ Supprimer ce document...</button></div>'}`);
+ $("#x").onclick=close;$("#sheet").scrollTop=0;
+ if($("#rm"))$("#rm").onclick=()=>{if(Date.now()-t0<800)return;
+  $("#dz").innerHTML='<p><b>Supprimer ce document pour toujours ?</b></p><div class="row"><button class="btn g" id="no" style="margin:0">Non, garder</button><button class="btn r" id="yes" style="margin:0">Oui, supprimer</button></div>';
+  $("#no").onclick=()=>view(id);$("#yes").onclick=async()=>{await del("docs",id);close();render()}};
+}
+function medForm(m={}){if(ro)return;
+ show(`<h2>${m.id?"Modifier":"Nouveau"} médicament</h2>
+ <label>Nom<input id="m_n" value="${esc(m.name)}"></label>
+ <label>Dose / fréquence<input id="m_d" value="${esc(m.dose)}" placeholder="Ex: 5ml matin et soir"></label>
+ <label>Depuis<input id="m_s" type="date" value="${m.since||""}"></label>
+ <label>Notes<textarea id="m_o" rows="2">${esc(m.note)}</textarea></label>
+ <div class="row"><button class="btn g" id="x">Annuler</button><button class="btn" id="ok">Enregistrer</button></div>
+ ${m.id?'<button class="btn r" id="rm">Supprimer</button>':""}`);
+ $("#x").onclick=close;
+ $("#ok").onclick=async()=>{const v={name:$("#m_n").value,dose:$("#m_d").value,since:$("#m_s").value,note:$("#m_o").value};if(m.id)v.id=m.id;await put("meds",v);close();render()};
+ if(m.id){let sure=false;$("#rm").onclick=async()=>{if(!sure){sure=true;$("#rm").textContent="Confirmer";return}await del("meds",m.id);close();render()}}
+}
+document.addEventListener("click",e=>{const t=e.target;if(t.tagName!="IMG"||!t.closest("#sheet")||t.closest(".thumbs"))return;
+ const z=document.createElement("div");z.className="zoom";z.innerHTML='<button>✕ Fermer</button><img src="'+t.src+'">';z.querySelector("button").onclick=()=>z.remove();document.body.appendChild(z)});
+$("#add").onclick=()=>tab==1?docForm():medForm();
+[1,2,3].forEach(n=>$("#t"+n).onclick=()=>{tab=n;[1,2,3].forEach(k=>$("#t"+k).classList.toggle("on",n==k));render()});
+const clr=s=>new Promise(r=>{const x=db.transaction(s,"readwrite").objectStore(s).clear();x.onsuccess=()=>r()});
+async function out(blob,name){
+ const f=new File([blob],name,{type:blob.type});
+ try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}catch(e){if(e.name=="AbortError")return}
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+}
+function readAll(docs){
+ show(`<h2>${esc(filter)} (${docs.length})</h2>`+(docs.length?docs.map(d=>`<div class="item" style="display:block"><b>${esc(d.title)}</b><small>${esc(d.cat)} · ${fmt(d.date)}${d.doctor?" · "+esc(d.doctor):""}</small>${d.note?`<p>${esc(d.note)}</p>`:""}${(d.imgs||[]).map(i=>`<img src="${i}" style="width:100%;height:auto;object-fit:contain;margin-top:8px">`).join("")}</div>`).join(""):'<div class="empty">Aucun document.</div>')+`<button class="btn g" id="x" style="width:100%">Fermer</button>`);
+ $("#x").onclick=close;
+}
+async function makePDF(docs){
+ const b=$("#pd");
+ if(!window.jspdf){b.textContent="Connexion internet requise";return}
+ b.textContent="⏳ Création du PDF...";
+ try{
+  const {jsPDF}=window.jspdf,p=new jsPDF({unit:"mm",format:"a4"}),H=297,ms=await all("meds");
+  p.setFontSize(20);p.text("Dossier médical",15,25);p.setFontSize(14);p.text("Yahya Errami",15,35);
+  p.setFontSize(11);p.text("Date de naissance : 29/09/2019 ("+ageStr()+") - Dup15q (duplication 15q)",15,43);
+  p.text("Catégorie : "+filter+" - "+docs.length+" document(s)",15,51);
+  p.text("Export du "+new Date().toLocaleDateString("fr-FR"),15,59);
+  let y=72;
+  if(ms.length){p.setFontSize(13);p.text("Médicaments actuels",15,y);y+=8;p.setFontSize(11);ms.forEach(m=>{const t=p.splitTextToSize("- "+m.name+" : "+(m.dose||"")+(m.note?" ("+m.note+")":""),180);p.text(t,15,y);y+=t.length*6})}
+  y+=6;p.setFontSize(13);p.text("Sommaire",15,y);y+=8;p.setFontSize(10);
+  docs.forEach(d=>{if(y<280){p.text(fmt(d.date)+" - "+d.cat+" - "+d.title,15,y);y+=5.5}});
+  for(const d of docs){
+   const head=fmt(d.date)+" - "+d.cat+" - "+d.title+(d.doctor?" - "+d.doctor:""),imgs=d.imgs||[];
+   if(!imgs.length){p.addPage();p.setFontSize(12);p.text(p.splitTextToSize(head+"\n"+(d.note||""),180),15,20)}
+   for(let i=0;i<imgs.length;i++){
+    p.addPage();p.setFontSize(10);
+    const l=p.splitTextToSize(head+(imgs.length>1?" ("+(i+1)+"/"+imgs.length+")":"")+(i==0&&d.note?"\nNote : "+d.note:""),190);
+    p.text(l,10,10);const top=10+l.length*5+3;
+    const im=await new Promise(r=>{const m=new Image();m.onload=()=>r(m);m.src=imgs[i]});
+    const k=Math.min(190/im.width,(H-top-10)/im.height);
+    p.addImage(imgs[i],"JPEG",10,top,im.width*k,im.height*k);
+   }
+  }
+  await out(p.output("blob"),"Dossier-Yahya.pdf");
+  b.textContent="📤 PDF / Partager";
+ }catch(e){b.textContent="Erreur, réessayez"}
+}
+async function backupView(){
+ $("#main").innerHTML=`<div class="item" style="display:block"><b>Sauvegarde</b><br><small>Enregistre tout le dossier (documents + médicaments) dans un fichier, à garder ou à copier sur un autre appareil.</small><button class="btn" id="bk" style="width:100%">💾 Créer une sauvegarde</button></div><div class="item" style="display:block"><b>Restaurer</b><br><small>Choisissez un fichier de sauvegarde. Attention : cela remplace le contenu de cet appareil.</small><input id="rs" type="file" accept=".json,application/json"><div id="rsi"></div></div>`;
+ $("#bk").onclick=async()=>{const data={v:1,docs:await all("docs"),meds:await all("meds")};await out(new Blob([JSON.stringify(data)],{type:"application/json"}),"Sauvegarde-Yahya-"+new Date().toISOString().slice(0,10)+".json")};
+ $("#rs").onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());
+  $("#rsi").innerHTML=`<p>${d.docs.length} documents, ${d.meds.length} médicaments trouvés.</p><button class="btn r" id="go">Remplacer le contenu</button>`;
+  $("#go").onclick=async()=>{await clr("docs");await clr("meds");for(const x of d.docs)await put("docs",x);for(const x of d.meds)await put("meds",x);$("#rsi").textContent="✅ Restauré"};
+ }catch(_){$("#rsi").textContent="Fichier invalide"}}
+}
+function toggleRo(){
+ let pin=null;try{pin=localStorage.getItem("pin")}catch(e){}
+ show(`<h2>${ro?"Code pour quitter le mode médecin":pin?"Passer en mode médecin":"Créez un code (4 chiffres)"}</h2><small>${ro||!pin?"Ce code sert à quitter le mode lecture seule.":"Le médecin pourra voir le dossier sans rien modifier."}</small><input id="pn" type="password" inputmode="numeric" maxlength="4" ${ro||!pin?"":"hidden"}><div id="pe" style="color:#d93a3a;margin-top:8px"></div><div class="row"><button class="btn g" id="x">Annuler</button><button class="btn" id="ok">OK</button></div>`);
+ $("#x").onclick=close;
+ $("#ok").onclick=()=>{
+  const v=$("#pn").value;
+  if(ro){if(v==pin){ro=false;close();render()}else $("#pe").textContent="Code incorrect";return}
+  if(!pin){if(!/^\d{4}$/.test(v)){$("#pe").textContent="4 chiffres svp";return}try{localStorage.setItem("pin",v)}catch(e){}}
+  ro=true;close();render();
+ };
+}
+function viewerMain(D){
+ const e=s=>String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+ const f=d=>d?d.split("-").reverse().join("/"):"";
+ const cats=["Tous",...new Set(D.docs.map(d=>d.cat))];
+ let c="Tous";
+ function draw(){
+  const L=D.docs.filter(d=>c=="Tous"||d.cat==c);
+  document.getElementById("a").innerHTML=`<h1>Dossier médical - Yahya Errami</h1><p class="m">Date de naissance : 29/09/2019 (${D.age}) · Dup15q (duplication 15q)<br>Dossier en lecture seule · export du ${D.date}</p>`
+  +(D.meds.length?`<h2>Médicaments actuels</h2><ul>${D.meds.map(m=>`<li><b>${e(m.name)}</b> ${e(m.dose)}${m.note?" - "+e(m.note):""}</li>`).join("")}</ul>`:"")
+  +`<h2>Documents (${L.length})</h2><div>${cats.map(x=>`<button class="${x==c?"on":""}" data-c="${e(x)}">${e(x)}</button>`).join("")}</div>`
+  +L.map(d=>`<section><h3>${e(d.title)}</h3><p class="m">${e(d.cat)} · ${f(d.date)}${d.doctor?" · "+e(d.doctor):""}</p>${d.note?`<p>${e(d.note)}</p>`:""}${(d.imgs||[]).map(i=>`<img src="${i}">`).join("")}</section>`).join("");
+  document.querySelectorAll("button[data-c]").forEach(b=>b.onclick=()=>{c=b.dataset.c;draw()});
+ }
+ draw();
+}
+async function makeFile(docs){
+ const b=$("#fd");b.textContent="⏳ Création...";
+ const data={docs,age:ageStr(),meds:await all("meds"),date:new Date().toLocaleDateString("fr-FR")};
+ const html='<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dossier Yahya</title><style>:root{color-scheme:light dark}body{font-family:system-ui,sans-serif;max-width:900px;margin:auto;padding:16px;line-height:1.5}img{max-width:100%;margin:8px 0;border:1px solid #8884;border-radius:6px}section{margin:24px 0;padding-top:12px;border-top:1px solid #8886}.m{opacity:.7;font-size:14px}button{margin:3px;padding:6px 12px;border-radius:99px;border:1px solid #8886;background:none;color:inherit}button.on{background:#2f6fed;color:#fff;border-color:#2f6fed}</style></head><body><div id="a"></div><script>('+viewerMain.toString()+')('+JSON.stringify(data).replace(/</g,"\\u003c")+')<\/script></body></html>';
+ const blob=new Blob([html],{type:"text/html"}),mb=(blob.size/1048576).toFixed(1);
+ if(blob.size>24*1048576){b.textContent="⚠️ "+mb+" Mo : trop gros pour Gmail, choisissez une catégorie";return}
+ await out(blob,"Dossier-Yahya-lecture-seule.html");
+ b.textContent="📧 Fichier pour le médecin ("+mb+" Mo)";
+}
+function ageStr(){const n=new Date();let y=n.getFullYear()-2019,m=n.getMonth()-8,d=n.getDate()-29;if(d<0){m--;d+=new Date(n.getFullYear(),n.getMonth(),0).getDate()}if(m<0){y--;m+=12}return y+" ans, "+m+" mois et "+d+(d>1?" jours":" jour")}
+$("#ag").textContent=ageStr();
+$("#dr").onclick=toggleRo;
+open().then(d=>{db=d;render()}).catch(()=>{$("#main").innerHTML='<div class="empty">Stockage non disponible sur ce navigateur.</div>'});
+</script>
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){})</script>
+</body>
+</html>
